@@ -34,7 +34,7 @@ local YUN = loadstring(game:HttpGet("https://raw.githubusercontent.com/aliazaydu
 ## 2. البداية السريعة
 
 ```lua
-local YUN = loadstring(game:HttpGet("https://YOUR-URL/YUN.lua"))()
+local YUN = loadstring(game:HttpGet("https://raw.githubusercontent.com/aliazayduazaydu-cpu/YUN-library-/refs/heads/main/Library"))()
 
 local Window = YUN:MakeWindow({
 	Name = "My Hub",
