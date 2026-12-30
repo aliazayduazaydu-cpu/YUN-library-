@@ -24,7 +24,7 @@
 ارفع ملف `YUN.lua` على رابط مباشر (GitHub Raw مثلاً) ثم استخدم:
 
 ```lua
-local YUN = loadstring(game:HttpGet("https://YOUR-URL/YUN.lua"))()
+local YUN = loadstring(game:HttpGet("https://raw.githubusercontent.com/aliazayduazaydu-cpu/YUN-library-/refs/heads/main/Library"))()
 ```
 
 ملاحظة: الملف يرجع `YUN` في آخره، لذلك كل شي يبدأ من هذا المتغير.
