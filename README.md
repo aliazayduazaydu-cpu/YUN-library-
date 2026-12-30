@@ -437,23 +437,3 @@ Tab1:AddToggle({
 
 ---
 
-## 10. صورة للمكتبة (AI prompt)
-
-انسخ هذا البرومت في أي أداة صور (Midjourney, DALL·E, Leonardo, Ideogram...):
-
-```
-A sleek futuristic UI library logo for a Roblox scripting library named "YUN",
-dark charcoal background with soft gradient, glowing emerald and silver accents,
-a minimal geometric "Y" shape formed by two glowing arcs merging into a single
-stem with a small orbiting ring around it, subtle light particles, clean vector
-style, modern tech aesthetic, centered composition, high contrast, 4k, crisp edges,
-no text other than the letters "YUN" in a bold modern sans-serif font
-```
-
-نسخة أقصر لو تبي صورة خلفية بانر:
-
-```
-Wide banner, dark moody gradient background with emerald and silver light streaks,
-floating translucent UI panels and glowing rotating orbit rings, futuristic
-software interface aesthetic, minimal, cinematic lighting, 16:9, high detail
-```
