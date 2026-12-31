@@ -49,6 +49,7 @@ YUN.Effects = {
 	OrbitPad = 16,
 	IdleDelay = 20,
 	IdleTransparency = 0.82,
+	IdleFade = false, -- true = القائمة والنصوص تصير شفافة وقت الخمول
 }
 
 -- قائمة أيقونات جاهزة (تقدر تضيف أي اسم من Lucide بنفس الطريقة)
@@ -2550,8 +2551,11 @@ function YUN:MakeWindow(cfg)
 			gradAngle = 45
 			mainGradient.Rotation = 45
 		end
-		Tween(Main, { BackgroundTransparency = on and YUN.Effects.IdleTransparency or baseTransparency }, 1.2)
-		FadeBody(on)
+		local fade = YUN.Effects.IdleFade
+		Tween(Main, { BackgroundTransparency = (on and fade) and YUN.Effects.IdleTransparency or baseTransparency }, 1.2)
+		if fade then
+			FadeBody(on)
+		end
 		for i, g in ipairs(ghosts) do
 			if on then
 				g.Text = TitleLabel.Text
