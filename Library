@@ -2391,7 +2391,7 @@ function YUN:MakeWindow(cfg)
 		if not Gui.Parent then
 			return
 		end
-		orbit.Visible = YUN.Effects.Enabled and orbitShown
+		orbit.Visible = false
 		orbitAngle = (orbitAngle + dt * YUN.Effects.OrbitSpeed) % (math.pi * 2)
 		if Main.Visible then
 			local p, s = Main.AbsolutePosition, Main.AbsoluteSize
@@ -2428,6 +2428,8 @@ function YUN:MakeWindow(cfg)
 			BackgroundTransparency = 1,
 			AutoButtonColor = false,
 			Image = img,
+			ImageColor3 = Color3.new(1, 1, 1),
+			ImageTransparency = 0,
 			ScaleType = Enum.ScaleType.Fit,
 			ZIndex = 60,
 			Active = true,
@@ -2629,7 +2631,7 @@ function YUN:MakeWindow(cfg)
 				YUN.Effects[k] = v
 			end
 		end
-		orbit.Visible = YUN.Effects.Enabled
+		orbit.Visible = false
 		for _, t in ipairs(tabs) do
 			t.IconOnly = (YUN.Effects.IconOnly and t.HasIcon) and true or false
 			t.Expanded = false
