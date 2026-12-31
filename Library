@@ -1184,6 +1184,14 @@ function YUN:MakeWindow(cfg)
 	Corner(Main, UDim.new(0, 10))
 	Themed(Stroke(Main), "Color", "Stroke")
 
+	local mainGradient = New("UIGradient", {
+		Rotation = 45,
+		Color = ColorSequence.new(Color3.new(1, 1, 1)),
+		Transparency = NumberSequence.new(1),
+		Parent = Main,
+	})
+	local gradAngle = 45
+
 	local grip = New("ImageButton", {
 		Name = "ResizeGrip",
 		Size = UDim2.fromOffset(16, 16),
@@ -2377,12 +2385,13 @@ function YUN:MakeWindow(cfg)
 		Window:Minimize()
 	end)
 
+	local orbitShown = true
 	local orbitAngle = 0
 	RunService.RenderStepped:Connect(function(dt)
 		if not Gui.Parent then
 			return
 		end
-		orbit.Visible = YUN.Effects.Enabled
+		orbit.Visible = YUN.Effects.Enabled and orbitShown
 		orbitAngle = (orbitAngle + dt * YUN.Effects.OrbitSpeed) % (math.pi * 2)
 		if Main.Visible then
 			local p, s = Main.AbsolutePosition, Main.AbsoluteSize
@@ -2394,24 +2403,84 @@ function YUN:MakeWindow(cfg)
 	end)
 
 	---------------- زر تصغير عائم (اختياري) ----------------
+	local minimizeBtn = nil
+
+	function Window:ShowOrbit(v)
+		orbitShown = v and true or false
+	end
+
 	function Window:AddMinimizeButton(cfg)
 		cfg = cfg or {}
+		if minimizeBtn then
+			minimizeBtn:Destroy()
+		end
+
+		local img = YUN:GetIcon(cfg.Image or "")
+		if img == "" then
+			img = ORBIT_DEFAULT
+		end
+		local size = tonumber(cfg.Size) or 60
+
 		local btn = New("ImageButton", {
-			Size = UDim2.fromOffset(35, 35),
-			Position = UDim2.fromScale(0.15, 0.15),
-			BackgroundColor3 = YUN.Theme.Panel,
+			Name = "MinimizeButton",
+			Size = UDim2.fromOffset(size, size),
+			Position = UDim2.fromOffset(12, 12),
+			BackgroundTransparency = 1,
 			AutoButtonColor = false,
-			Image = YUN:GetIcon("menu"),
-			ZIndex = 40,
+			Image = img,
+			ScaleType = Enum.ScaleType.Fit,
+			ZIndex = 60,
+			Active = true,
 			Parent = Gui,
 		})
-		Corner(btn, UDim.new(0, 8))
-		if cfg.Stroke then
-			Stroke(btn)
+		minimizeBtn = btn
+
+		-- سحب الزر، وإذا تحرك كثير ما يعتبر ضغطة
+		local dragging, dragStart, startPos = false, nil, nil
+		local moved = false
+		btn.InputBegan:Connect(function(input)
+			if IsPointer(input) then
+				dragging = true
+				moved = false
+				dragStart = input.Position
+				startPos = btn.Position
+				input.Changed:Connect(function()
+					if input.UserInputState == Enum.UserInputState.End then
+						dragging = false
+					end
+				end)
+			end
+		end)
+		UserInputService.InputChanged:Connect(function(input)
+			if dragging and IsMove(input) then
+				local d = input.Position - dragStart
+				if math.abs(d.X) > 6 or math.abs(d.Y) > 6 then
+					moved = true
+				end
+				btn.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + d.X, startPos.Y.Scale, startPos.Y.Offset + d.Y)
+			end
+		end)
+
+		-- دوران الأيقونة
+		if cfg.Spin ~= false then
+			local speed = tonumber(cfg.SpinSpeed) or 140
+			RunService.RenderStepped:Connect(function(dt)
+				if not btn.Parent then
+					return
+				end
+				btn.Rotation = (btn.Rotation + speed * dt) % 360
+			end)
 		end
+
+		-- زر الفتح والإغلاق
 		btn.Activated:Connect(function()
+			if moved then
+				moved = false
+				return
+			end
 			Window:Minimize()
 		end)
+
 		return { Button = btn }
 	end
 
@@ -2474,6 +2543,11 @@ function YUN:MakeWindow(cfg)
 			return
 		end
 		idle = on
+		if not on then
+			mainGradient.Transparency = NumberSequence.new(1)
+			gradAngle = 45
+			mainGradient.Rotation = 45
+		end
 		Tween(Main, { BackgroundTransparency = on and YUN.Effects.IdleTransparency or baseTransparency }, 1.2)
 		FadeBody(on)
 		for i, g in ipairs(ghosts) do
@@ -2516,6 +2590,13 @@ function YUN:MakeWindow(cfg)
 			SetIdle(true)
 		end
 		if idle then
+			gradAngle = (gradAngle + dt * 35) % 360
+			mainGradient.Rotation = gradAngle
+			mainGradient.Color = ColorSequence.new(
+				Color3.fromHSV(hue, 0.6, 1),
+				Color3.fromHSV((hue + 0.5) % 1, 0.6, 1)
+			)
+			mainGradient.Transparency = NumberSequence.new(0.72)
 			for i, g in ipairs(ghosts) do
 				g.TextColor3 = Color3.fromHSV((hue + i * 0.27) % 1, 0.75, 1)
 			end
