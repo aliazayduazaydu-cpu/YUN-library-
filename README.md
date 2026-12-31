@@ -16,7 +16,7 @@
 ارفع `RedzLibrary_alawi.lua` على GitHub (Repository عام)، وخذ رابط Raw، ثم:
 
 ```lua
-local redz = loadstring(game:HttpGet("https://raw.githubusercontent.com/USER/REPO/main/RedzLibrary_alawi.lua"))()
+local redz = loadstring(game:HttpGet("https://raw.githubusercontent.com/aliazayduazaydu-cpu/YUN-library-/refs/heads/main/Library"))()
 ```
 
 > `game:HttpGet` و`loadstring` و`writefile` و`readfile` و`setclipboard` تشتغل فقط في بيئات التنفيذ اللي تدعمها، مو في Roblox Studio العادي. المكتبة تتحقق من وجودها قبل الاستخدام، فما تنهار إذا غابت، بس بعض الميزات (الحفظ، النسخ) ما تشتغل.
