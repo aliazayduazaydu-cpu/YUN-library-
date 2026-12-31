@@ -1,439 +1,445 @@
-# YUN Library
+# RedzLibrary ALAWI
 
-مكتبة واجهات لـ Roblox، مبنية على أسلوب Redz، وتشمل تأثيرات جاهزة: أيقونة خلفية، زر دوران حول القائمة، تأثيرات الخمول، وتبويبات تظهر كأيقونة فقط وتتمدد بالضغط المطول.
+مكتبة واجهات Roblox مبنية على Redz UI V5، مع إضافات ALAWI. هذا الملف يشرح كل ما تقدر المكتبة تسويه: النافذة، التبويبات، كل العناصر، الحفظ، الثيمات، والإضافات الجديدة.
 
----
+> الحالة: الإضافات الجديدة (الخلفية، الأيقونة العائمة، وضع الخمول، التبويبات بأيقونة فقط) ما انجربت داخل Roblox بعد. جرّبها في مكان اختبار قبل الاستخدام.
 
-## فهرس
+## الملفات
 
-1. [التحميل](#1-التحميل)
-2. [البداية السريعة](#2-البداية-السريعة)
-3. [النافذة](#3-النافذة)
-4. [التبويبات](#4-التبويبات)
-5. [العناصر](#5-العناصر)
-6. [نظام التأثيرات](#6-نظام-التأثيرات)
-7. [الثيمات والمقياس](#7-الثيمات-والمقياس)
-8. [الأيقونات](#8-الأيقونات)
-9. [الحفظ (Flags)](#9-الحفظ-flags)
-10. [صورة للمكتبة (AI prompt)](#10-صورة-للمكتبة-ai-prompt)
+| الملف | الوصف |
+|---|---|
+| `RedzLibrary_alawi.lua` | المكتبة كاملة مع الإضافات |
+| `README.md` | هذا الملف |
 
----
+## التحميل
 
-## 1. التحميل
-
-ارفع ملف `YUN.lua` على رابط مباشر (GitHub Raw مثلاً) ثم استخدم:
+ارفع `RedzLibrary_alawi.lua` على GitHub (Repository عام)، وخذ رابط Raw، ثم:
 
 ```lua
-local YUN = loadstring(game:HttpGet("https://raw.githubusercontent.com/aliazayduazaydu-cpu/YUN-library-/refs/heads/main/Library"))()
+local redz = loadstring(game:HttpGet("https://raw.githubusercontent.com/USER/REPO/main/RedzLibrary_alawi.lua"))()
 ```
 
-ملاحظة: الملف يرجع `YUN` في آخره، لذلك كل شي يبدأ من هذا المتغير.
+> `game:HttpGet` و`loadstring` و`writefile` و`readfile` و`setclipboard` تشتغل فقط في بيئات التنفيذ اللي تدعمها، مو في Roblox Studio العادي. المكتبة تتحقق من وجودها قبل الاستخدام، فما تنهار إذا غابت، بس بعض الميزات (الحفظ، النسخ) ما تشتغل.
 
 ---
 
-## 2. البداية السريعة
+## 1. الإعدادات العامة
+
+### الثيمات
+
+المكتبة فيها ثلاث ثيمات جاهزة: `Darker` و`Dark` و`Purple`.
 
 ```lua
-local YUN = loadstring(game:HttpGet("https://raw.githubusercontent.com/aliazayduazaydu-cpu/YUN-library-/refs/heads/main/Library"))()
+redz:SetTheme("Purple")
+```
 
-local Window = YUN:MakeWindow({
-	Name = "My Hub",
-	SubTitle = "by me",
-	SaveFolder = "MyHub"
-})
+الثيم يتغير على كل العناصر الموجودة مباشرة. الثيم المحفوظ يرجع تلقائياً عند التشغيل إذا كان الحفظ مفعّل.
 
-local Tab1 = Window:MakeTab({
-	Title = "Main",
-	Icon = "home"
-})
+### حجم الواجهة
 
-Tab1:AddToggle({
-	Name = "Toggle",
-	Default = false,
-	Callback = function(v)
-		print("Toggle:", v)
-	end
-})
+```lua
+redz:SetScale(1000) -- رقم بين 300 و 2000
+```
+
+### الأيقونات
+
+تقدر تكتب اسم أيقونة من مجموعة Lucide (مثل `"home"` أو `"settings"`) أو تكتب `rbxassetid://` مباشرة:
+
+```lua
+local icon = redz:GetIcon("settings") -- يرجع rbxassetid://...
+```
+
+### الأحداث
+
+المكتبة تطلق أحداث يقدر السكربت يستمع لها:
+
+| الحدث | متى يشتغل |
+|---|---|
+| `FlagsChanged` | قيمة Flag تغيرت. يرجع `(Flag, Value)` |
+| `ThemeChanged` | الثيم تغير. يرجع اسم الثيم |
+| `ThemeChanging` | قبل تغيير الثيم |
+| `FileSaved` | ملف الحفظ انكتب. يرجع `("Script-Flags", File, Encoded)` |
+| `OptionAdded` | تمت إضافة خيار لقائمة Dropdown |
+
+```lua
+redz.Connection.FlagsChanged:Connect(function(flag, value)
+	print(flag, value)
+end)
+```
+
+الاتصال يقدر يتفصل:
+
+```lua
+local conn = redz.Connection.FlagsChanged:Connect(function() end)
+conn:Disconnect()
 ```
 
 ---
 
-## 3. النافذة
+## 2. إنشاء النافذة
 
-### YUN:MakeWindow(Configs)
+```lua
+local Window = redz:MakeWindow({
+	Name = "ALAWI",              -- اسم النافذة (أو [1])
+	SubTitle = "by : you",       -- نص صغير بجانب الاسم (أو [2])
+	SaveFolder = "ALAWI.json",   -- ملف حفظ الـ Flags (أو [3]). false = بدون حفظ
 
-| المفتاح | الوصف | الافتراضي |
+	-- إضافات ALAWI
+	IconTabs = true,
+	BackgroundIcon = "rbxassetid://110574720115816",
+	BackgroundTransparency = 0.85,
+	IdleTime = 20,
+})
+```
+
+| الخيار | الافتراضي | الوصف |
 |---|---|---|
-| `Name` | عنوان النافذة | `"YUN Library"` |
-| `SubTitle` | النص الصغير بجانب العنوان | `"by : YUN"` |
-| `SaveFolder` | اسم ملف الحفظ (يفعّل حفظ Flags) | `false` |
-| `BackgroundIcon` | أيقونة خلفية (انظر قسم التأثيرات) | لا شي |
-| `OrbitIcon` | أيقونة زر الدوران | أيقونة السنيك |
-| `IdleDelay` | الثواني قبل تأثيرات الخمول | `20` |
-| `Effects` | جدول إعدادات التأثيرات (انظر القسم 6) | الافتراضي |
+| `Name` / `Title` / `[1]` | `"redz Library V5"` | عنوان النافذة |
+| `SubTitle` / `[2]` | `"by : redz9999"` | نص صغير بعد العنوان |
+| `SaveFolder` / `[3]` | `false` | اسم ملف حفظ الـ Flags. يتطلب `writefile` و`readfile` |
+| `IconTabs` | `false` | أزرار التبويب تكون أيقونة فقط، والضغط المطول يوسّعها |
+| `BackgroundIcon` | `nil` | أيقونة تظهر خلف محتوى النافذة |
+| `BackgroundTransparency` | `0.85` | شفافية أيقونة الخلفية |
+| `IdleTime` | `20` | ثواني بدون تفاعل قبل دخول وضع الخمول |
 
-### Window:AddMinimizeButton(Configs)
+النافذة فيها تحكم تلقائي: تقدر تسحبها من الشريط العلوي، وتغيّر حجمها من الزاوية السفلية اليمنى، وتغيّر عرض التبويبات من الخط الفاصل بينها وبين المحتوى. الحجم وعرض التبويبات يتحفظون تلقائياً إذا كان `writefile` متاح.
 
-زر عائم يخفي ويظهر النافذة.
+### أزرار الشريط العلوي
+
+زر الإغلاق يفتح نافذة تأكيد. زر التصغير يصغّر النافذة لشريط صغير.
+
+### دوال النافذة
 
 ```lua
-Window:AddMinimizeButton({
+Window:Set("اسم جديد", "نص فرعي")  -- يغيّر العنوان (أو Window:Set("اسم جديد") للعنوان فقط)
+Window:Minimize()                  -- يخفي/يظهر النافذة كاملة
+Window:MinimizeBtn()               -- يصغّر/يكبّر النافذة (نفس زر الشريط العلوي)
+Window:CloseBtn()                  -- يفتح نافذة تأكيد الإغلاق
+Window:SelectTab(1)                -- يفتح التبويب رقم 1
+Window:SelectTab(Tab)              -- يفتح التبويب اللي رجعته من MakeTab
+```
+
+### زر عائم (يفتح/يخفي النافذة)
+
+```lua
+local FloatBtn = Window:AddMinimizeButton({
 	Corner = { CornerRadius = UDim.new(0, 8) },
-	Stroke = true,
-	Button = { Image = "rbxassetid://10734924532" }
+	Stroke = { Thickness = 1 },
+	Button = { Image = "rbxassetid://110574720115816", Size = UDim2.fromOffset(40, 40) },
 })
 ```
 
-### Window:Dialog(Configs)
+`AddMinimizeButton` يرجع `{Button, Corner, Stroke}`. الزر ينسحب بالماوس/اللمس، والضغطة تفتح أو تخفي النافذة.
 
-نافذة تأكيد.
-
-```lua
-Window:Dialog({
-	Title = "Hello",
-	Text = "This is a dialog",
-	Options = {
-		{ "Confirm", function() print("confirmed") end },
-		{ "Cancel" }
-	}
-})
-```
-
-### Window:Set(title, subtitle)
-
-يغير عنوان النافذة وعنوانها الفرعي.
+### أيقونة عائمة (إضافة ALAWI)
 
 ```lua
-Window:Set("New Title", "New subtitle")
-```
-
-### Window:Minimize()
-
-يخفي ويظهر النافذة (نفس زر الدوران).
-
----
-
-## 4. التبويبات
-
-### Window:MakeTab(Configs)
-
-| المفتاح | الوصف |
-|---|---|
-| `Title` | اسم التبويب |
-| `Icon` | اسم أيقونة من `Icons` أو رابط `rbxassetid://` |
-
-```lua
-local Tab2 = Window:MakeTab({ Title = "Settings", Icon = "settings" })
-```
-
-### Tab:SetIconOnly(true / false)
-
-يشغّل أو يوقف وضع "الأيقونة فقط" لتبويب معين. يعمل فقط إذا كان للتبويب أيقونة.
-
-```lua
-Tab2:SetIconOnly(false) -- يظهر الاسم دائماً
-Tab2:SetIconOnly(true)  -- يرجع أيقونة فقط
-```
-
-### Tab:Enable() / Tab:Disable() / Tab:Visible(bool) / Tab:Destroy()
-
-```lua
-Tab2:Visible(false)
-Tab2:Destroy()
-```
-
-### Window:SelectTab(رقم أو تبويب)
-
-```lua
-Window:SelectTab(1)
-```
-
----
-
-## 5. العناصر
-
-كل عنصر يقبل مفاتيح بالاسم، أو أرقام بالترتيب (مثلاً `Configs[1]`).
-
-### Tab:AddSection(Configs)
-
-```lua
-Tab1:AddSection({ Name = "Section Title" })
-```
-
-### Tab:AddParagraph(Configs)
-
-```lua
-Tab1:AddParagraph({
-	Title = "Info",
-	Text = "Some text here"
-})
-```
-
-### Tab:AddButton(Configs)
-
-| المفتاح | الوصف |
-|---|---|
-| `Name` | النص |
-| `Desc` | وصف تحت النص |
-| `Callback` | دالة تنفذ عند الضغط |
-
-```lua
-Tab1:AddButton({
-	Name = "Click Me",
-	Desc = "Prints a message",
+Window:AddFloatingIcon({
+	"rbxassetid://110574720115816",
+	Size = 46,
+	Spin = 140,
+	Position = UDim2.fromOffset(20, 40),
 	Callback = function()
-		print("clicked")
-	end
+		Window:Minimize()
+	end,
 })
 ```
 
-### Tab:AddToggle(Configs)
-
-| المفتاح | الوصف |
-|---|---|
-| `Name` | النص |
-| `Desc` | وصف |
-| `Default` | القيمة الابتدائية (`true` / `false`) |
-| `Flag` | اسم الحفظ (يحتاج `SaveFolder`) |
-| `Callback` | تستقبل القيمة الجديدة |
-
-```lua
-Tab1:AddToggle({
-	Name = "Auto Farm",
-	Default = false,
-	Flag = "AutoFarm",
-	Callback = function(v)
-		print("Auto Farm is", v)
-	end
-})
-```
-
-### Tab:AddDropdown(Configs)
-
-| المفتاح | الوصف |
-|---|---|
-| `Name` | النص |
-| `Options` | جدول الخيارات |
-| `Default` | الخيار أو الخيارات الابتدائية |
-| `MultiSelect` | `true` لاختيار أكثر من خيار |
-| `Flag` | اسم الحفظ |
-| `Callback` | تستقبل الاختيار |
-
-```lua
-Tab1:AddDropdown({
-	Name = "Pick a fruit",
-	Options = { "Apple", "Banana", "Orange" },
-	Default = "Apple",
-	MultiSelect = false,
-	Callback = function(v)
-		print("Selected:", v)
-	end
-})
-```
-
-### Tab:AddSlider(Configs)
-
-| المفتاح | الوصف |
-|---|---|
-| `Name` | النص |
-| `Min` | أقل قيمة (الافتراضي 10) |
-| `Max` | أعلى قيمة (الافتراضي 100) |
-| `Increase` | خطوة الزيادة (الافتراضي 1) |
-| `Default` | القيمة الابتدائية (الافتراضي 25) |
-| `Flag` | اسم الحفظ |
-| `Callback` | تستقبل القيمة |
-
-```lua
-local Slider = Tab1:AddSlider({
-	Name = "Walk Speed",
-	Min = 16,
-	Max = 200,
-	Increase = 1,
-	Default = 16,
-	Flag = "WalkSpeed",
-	Callback = function(v)
-		game.Players.LocalPlayer.Character.Humanoid.WalkSpeed = v
-	end
-})
-
-Slider:Set(50) -- يغير القيمة من الكود
-```
-
-### Tab:AddTextBox(Configs)
-
-| المفتاح | الوصف |
-|---|---|
-| `Name` | النص |
-| `Default` | النص الابتدائي |
-| `ClearText` | يمسح النص عند التركيز (`true` / `false`) |
-| `PlaceholderText` | نص تلميح قبل الكتابة |
-| `Callback` | تستقبل النص عند الخروج من الحقل |
-
-```lua
-Tab1:AddTextBox({
-	Name = "Player Name",
-	Default = "",
-	PlaceholderText = "Type here",
-	Callback = function(text)
-		print("Typed:", text)
-	end
-})
-```
-
-### Tab:AddDiscordInvite(Configs)
-
-```lua
-Tab1:AddDiscordInvite({
-	Name = "Our Discord",
-	Desc = "Join for updates",
-	Logo = "rbxassetid://YOUR_LOGO_ID",
-	Invite = "https://discord.gg/YOUR_CODE"
-})
-```
-
-العناصر كلها تدعم:
-
-```lua
-element:Visible(true)  -- يظهر أو يخفي العنصر
-element:Destroy()      -- يحذف العنصر
-```
-
----
-
-## 6. نظام التأثيرات
-
-كل التأثيرات تتحكم فيها من مكان واحد: جدول `Effects`. تقدر تغيّره وقت التشغيل بدون ما تلمس باقي الكود.
-
-### الإعدادات الافتراضية
-
-| المفتاح | الوصف | الافتراضي |
+| الخيار | الافتراضي | الوصف |
 |---|---|---|
-| `Enabled` | تشغيل أو إيقاف كل التأثيرات | `true` |
-| `IconOnly` | التبويبات تظهر كأيقونة فقط | `true` |
-| `TabHoldTime` | مدة الضغط المطول على التبويب (ثواني) | `0.35` |
-| `OrbitSpeed` | سرعة دوران زر الدوران | `1.1` |
-| `OrbitPad` | بُعد زر الدوران عن إطار القائمة (بكسل) | `16` |
-| `IdleDelay` | الثواني قبل تأثيرات الخمول | `20` |
-| `IdleTransparency` | شفافية القائمة وقت الخمول (0 واضحة، 1 مخفية) | `0.82` |
+| `[1]` / `Icon` | — | الأيقونة (تقبل اسم Lucide أو `rbxassetid://`) |
+| `Size` | `46` | حجم بالبكسل |
+| `Spin` | `140` | سرعة الدوران بالدرجة في الثانية. `0` يوقفه |
+| `Position` | `UDim2.fromScale(0.15, 0.15)` | موقع البداية |
+| `Callback` | — | يشتغل عند الضغط (ما يشتغل إذا كان المستخدم سحب الأيقونة) |
 
-### طريقة 1: من النافذة مباشرة
+الأيقونة تدور لكن زر الضغط ثابت معها، وتنسحب في أي مكان.
+
+### خلفية النافذة (إضافة ALAWI)
 
 ```lua
-Window:SetEffects({
-	IdleDelay = 10,
-	IdleTransparency = 0.9,
-	TabHoldTime = 0.5,
-	OrbitSpeed = 2,
-	OrbitPad = 24,
-	IconOnly = true,
-	Enabled = true
+Window:SetBackgroundIcon("rbxassetid://ASSET_ID", 0.9)
+```
+
+### وضع الخمول (إضافة ALAWI)
+
+يشتغل تلقائياً بعد `IdleTime` ثانية بدون أي تفاعل:
+- خلفية النافذة تصير أشفّ.
+- الألوان تتدرج.
+- اسم النافذة يتحرك عشوائياً داخل النافذة فقط.
+
+أي حركة ماوس أو ضغطة ترجعها لوضعها الطبيعي. ما يأثر على الأزرار والعناصر.
+
+### نافذة حوار (Dialog)
+
+```lua
+local Dialog = Window:Dialog({
+	Title = "تأكيد",
+	Text = "متأكد؟",
+	Options = {
+		{"تأكيد", function() print("confirmed") end},
+		{"إلغاء"},
+	},
 })
 ```
 
-### طريقة 2: من إعدادات النافذة
+الحوار يقفل تلقائياً بعد الضغط على أي زر. تقدر تضيف أزرار بعد الإنشاء:
 
 ```lua
-local Window = YUN:MakeWindow({
-	Name = "My Hub",
-	Effects = {
-		IdleDelay = 15,
-		TabHoldTime = 0.4
-	}
-})
-```
-
-### طريقة 3: إيقاف كل التأثيرات
-
-```lua
-Window:SetEffects({ Enabled = false })
-```
-
-### أيقونة الخلفية
-
-```lua
-Window:SetBackgroundIcon("rbxassetid://YOUR_ICON_ID", 0.88)
--- الرقم الثاني هو الشفافية (0.88 خفيفة جداً)
-Window:SetBackgroundIcon({ "home", 0.9 }) -- أو باسم من Icons
-```
-
-### زر الدوران
-
-```lua
-Window:SetOrbitIcon("rbxassetid://YOUR_ICON_ID")
-Window:SetOrbitIcon("settings")
-```
-
-الضغط على زر الدوران يخفي القائمة أو يظهرها.
-
-### تأثيرات الخمول
-
-بعد مدة `IdleDelay` بدون أي لمس أو حركة للماوس:
-
-- القائمة تصبح شفافة.
-- الأزرار والنصوص تبهت.
-- الخلفية تتغير ألوانها تدريجياً.
-- تظهر 3 نسخ شفافة من اسم القائمة بألوان تتغير، وتتحرك عشوائياً داخل القائمة فقط.
-
-أي تفاعل يرجّع كل شي طبيعي بانتقال سلس.
-
-```lua
-Window:SetIdleDelay(30) -- 30 ثانية
-```
-
-### التبويبات: الضغط المطول
-
-- الضغطة العادية تغيّر التبويب.
-- الضغط المطول (حسب `TabHoldTime`) يوسّع الزر ويظهر الاسم الكامل مع الأيقونة.
-- رفع الإصبع يرجعه أيقونة فقط.
-
----
-
-## 7. الثيمات والمقياس
-
-### الثيمات الجاهزة
-
-```lua
-YUN:SetTheme("Darker")
-YUN:SetTheme("Dark")
-YUN:SetTheme("Purple")
-```
-
-### تغيير الحجم
-
-```lua
-YUN:SetScale(1.1)
+Dialog:Button({"زر ثالث", function() print("third") end})
+Dialog:Close()
 ```
 
 ---
 
-## 8. الأيقونات
+## 3. التبويبات
 
 ```lua
-local iconId = YUN:GetIcon("settings") -- يرجع rbxassetid://...
+local Main = Window:MakeTab({"Main", "home"})
+-- أو
+local Main = Window:MakeTab({Title = "Main", Icon = "home"})
 ```
 
-أي اسم من قائمة Lucide (بدون شرطات وبأحرف صغيرة) يشتغل، مثل `home`، `settings`، `user`، `arrowleft`.
-ولو مررت رابط `rbxassetid://` مباشرة، يرجعه كما هو.
+| الخيار | الوصف |
+|---|---|
+| `[1]` / `Title` | اسم التبويب |
+| `[2]` / `Icon` | أيقونة (اسم Lucide أو `rbxassetid://`) |
+
+### دوال التبويب
+
+```lua
+Main:Enable()              -- يفتح التبويب
+Main:Disable()             -- يقفل التبويب
+Main:Visible(true)         -- يظهر/يخفي زر التبويب ومحتواه
+Main:Destroy()             -- يحذف التبويب
+```
+
+### وضع التبويبات بأيقونة فقط (إضافة ALAWI)
+
+مع `IconTabs = true` في `MakeWindow`:
+- كل زر تبويب يظهر كأيقونة فقط بحجم 34 بكسل.
+- ضغط مطول (0.4 ثانية) يوسّع الزر ويظهر اسم التبويب.
+- رفع الإصبع يرجع الزر لحجمه الطبيعي.
+- الضغطة العادية تفتح التبويب.
 
 ---
 
-## 9. الحفظ (Flags)
+## 4. العناصر داخل التبويب
 
-إذا وضعت `SaveFolder` في `MakeWindow`، أي عنصر فيه `Flag` يحفظ قيمته في ملف JSON تلقائياً، ويرجع لها بعد إعادة التشغيل.
+كل عنصر تقدر تمرر له جدول فيه مفاتيح بالاسم، أو قيم بالترتيب (`{ "اسم", ... }`). الأولوية للاسم إذا وُجد، وإلا للترتيب.
+
+### Section (عنوان قسم)
 
 ```lua
-local Window = YUN:MakeWindow({
-	Name = "My Hub",
-	SaveFolder = "MyHub"
+local S = Main:AddSection("القسم الأول")
+S:Set("اسم جديد")
+S:Visible(false)    -- يخفي القسم
+S:Destroy()
+```
+
+### Paragraph (فقرة نص)
+
+```lua
+local P = Main:AddParagraph({
+	Title = "عنوان",
+	Text = "نص الفقرة",
+})
+P:SetTitle("عنوان جديد")
+P:SetDesc("نص جديد")
+P:Set("عنوان", "نص")   -- أو Set("نص") لتغيير الوصف فقط
+```
+
+### Button (زر)
+
+```lua
+local B = Main:AddButton({
+	Name = "تطبيق",
+	Desc = "وصف اختياري",
+	Callback = function()
+		print("pressed")
+	end,
 })
 
-Tab1:AddToggle({
-	Name = "Saved Toggle",
+B:Set("اسم جديد", "وصف جديد")
+B:Set(function() print("new callback") end)  -- يغيّر الـ Callback
+B:Callback(function() print("another") end)  -- يضيف Callback ثاني
+B:Visible(false)
+B:Destroy()
+```
+
+| المفتاح | الافتراضي | الوصف |
+|---|---|---|
+| `Name` / `[1]` | `"Button!"` | الاسم |
+| `Desc` / `Description` | `""` | وصف |
+| `Callback` / `[2]` | — | الدالة اللي تشتغل عند الضغط |
+
+### Toggle (مفتاح تشغيل/إيقاف)
+
+```lua
+local T = Main:AddToggle({
+	Name = "Auto Farm",
+	Desc = "وصف",
 	Default = false,
-	Flag = "SavedToggle",
-	Callback = function(v) end
+	Flag = "AutoFarm",  -- يحفظ القيمة في ملف الحفظ
+	Callback = function(state)
+		print("Auto Farm:", state)
+	end,
 })
+
+T:Set(true)          -- يغيّر الحالة ويستدعي الـ Callback
+T:Set(false, true)   -- يغيّر الحالة بدون استدعاء الـ Callback
+T:Set("اسم جديد")
+T:Set("اسم", "وصف")
+T:Set(function() end) -- يغيّر الـ Callback
+```
+
+| المفتاح | الافتراضي | الوصف |
+|---|---|---|
+| `Name` / `[1]` | `"Toggle"` | الاسم |
+| `Desc` | `""` | وصف |
+| `Default` / `[2]` | `false` | الحالة الأولية |
+| `Callback` / `[3]` | — | يستدعى بقيمة الحالة الجديدة |
+| `Flag` / `[4]` | `false` | اسم Flag للحفظ |
+
+### Dropdown (قائمة منسدلة)
+
+```lua
+local D = Main:AddDropdown({
+	Name = "اختر",
+	Desc = "وصف",
+	Options = {"A", "B", "C"},
+	Default = "A",         -- أو جدول لـ MultiSelect
+	MultiSelect = false,
+	Flag = "ChosenOption",
+	Callback = function(selected)
+		print(selected)
+	end,
+})
+
+D:Add("D", "E")          -- يضيف خيارات (انظر ملاحظة الأخطاء أدناه)
+D:Remove(1)              -- يحذف خيار بالرقم
+D:Select("B")            -- يختار خيار بالاسم أو الرقم
+D:Set({"X", "Y"}, true)  -- يستبدل كل الخيارات. الوسيط الثاني true يمسح القديم
+D:Callback(function() end)
+D:Visible(false)
+D:Destroy()
+```
+
+| المفتاح | الافتراضي | الوصف |
+|---|---|---|
+| `Name` / `[1]` | `"Dropdown"` | الاسم |
+| `Options` / `[2]` | `{}` | قائمة الخيارات |
+| `Default` / `[3]` | `{}` | الخيار المختار أولاً |
+| `Callback` / `[4]` | — | يستدعى بالخيار المختار |
+| `Flag` / `[5]` | `false` | اسم Flag للحفظ |
+| `MultiSelect` | `false` | يسمح باختيار أكثر من خيار |
+
+مع `MultiSelect = true` الـ Callback يرجع جدول فيه `{اسم = true/false}`. الزر يعرض الخيارات المختارة مفصولة بفاصلة.
+
+### Slider (منزلق رقمي)
+
+```lua
+local SL = Main:AddSlider({
+	Name = "السرعة",
+	Desc = "وصف",
+	Min = 10,
+	Max = 100,
+	Increase = 1,     -- الخطوة
+	Default = 25,
+	Flag = "Speed",
+	Callback = function(value)
+		print(value)
+	end,
+})
+
+SL:Set(50)           -- يغيّر القيمة
+SL:Set("اسم جديد")
+SL:Set(function() end)
+SL:Callback(...)
+SL:Visible(false)
+SL:Destroy()
+```
+
+| المفتاح | الافتراضي | الوصف |
+|---|---|---|
+| `Name` / `[1]` | `"Slider!"` | الاسم |
+| `Min` / `[2]` | `10` | أقل قيمة |
+| `Max` / `[3]` | `100` | أعلى قيمة |
+| `Increase` / `[4]` | `1` | الخطوة |
+| `Default` / `[5]` | `25` | القيمة الأولية |
+| `Callback` / `[6]` | — | يستدعى بالقيمة |
+| `Flag` / `[7]` | `false` | اسم Flag للحفظ |
+
+### TextBox (حقل نص)
+
+```lua
+local TB = Main:AddTextBox({
+	Name = "الاسم",
+	Default = "",
+	ClearText = false,         -- يمسح النص عند التركيز عليه
+	PlaceholderText = "اكتب هنا",
+	Callback = function(text)
+		print(text)
+	end,
+})
+
+TB.OnChanging = function(text)
+	return text:upper()   -- تعديل النص قبل الإرسال (اختياري)
+end
+
+TB:Visible(false)
+TB:Destroy()
+```
+
+| المفتاح | الافتراضي | الوصف |
+|---|---|---|
+| `Name` / `[1]` | `"Text Box"` | الاسم |
+| `Default` / `[2]` | `""` | النص الأولي |
+| `ClearText` / `[3]` | `false` | يمسح النص عند التركيز |
+| `Callback` / `[4]` | — | يستدعى بالنص عند الانتهاء من الكتابة |
+| `PlaceholderText` / `[5]` | `"Input"` | النص الظاهر عند الفراغ |
+
+### Discord Invite (زر انضمام لسيرفر)
+
+```lua
+Main:AddDiscordInvite({
+	Title = "سيرفر الدعم",
+	Desc = "انضم لنا",
+	Logo = "rbxassetid://ASSET_ID",
+	Invite = "https://discord.gg/XXXX",
+})
+```
+
+الزر ينسخ الرابط للحافظة، ويتغير لنص "Copied to Clipboard" لمدة 5 ثواني. يحتاج `setclipboard`.
+
+---
+
+## 5. الحفظ (Flags)
+
+إذا حطيت `SaveFolder` في `MakeWindow` (مثلاً `"ALAWI.json"`)، كل عنصر فيه `Flag` يحفظ قيمته تلقائياً في الملف:
+
+- Toggle: يحفظ `true/false`.
+- Slider: يحفظ الرقم.
+- Dropdown: يحفظ الاختيار (أو الجدول في MultiSelect).
+
+عند التشغيل التالي، المكتبة تقرا الملف وتطبق القيم على العناصر اللي لها نفس الـ Flag. الحفظ يحتاج `writefile` و`readfile` و`isfile`.
+
+```lua
+redz.Connection.FileSaved:Connect(function(kind, file, encoded)
+	print("Saved", file)
+end)
 ```
 
 ---
 
+## 6. ملاحظات مهمة
+
+- **الإضافات الجديدة**: `IconTabs` و`AddFloatingIcon` و`SetBackgroundIcon` و`BackgroundIcon` و`IdleTime` مبنية على الدوال الداخلية للمكتبة (`CreateTween` و`MakeDrag` و`Create`)، فإذا غيّرتها الإضافات بتتأثر.
+- **ما انجربت داخل Roblox**: الإضافات الجديدة كتبت بدون اختبار. جرّبها في مكان اختبار.
+- **أيقونات `rbxassetid://`** لازم تكون صالحة. أيقونات Lucide بالاسم تعمل فقط إذا كان الاسم موجود في القائمة.
+
+### أخطاء معروفة في الكود الأصلي
+
+- `Dropdown:Add(...)` إذا مررت جدول يستخدم متغير `Option` غير معرّف، فيطلع خطأ. الحل: مرر الخيارات مباشرة بدل الجدول، مثل `D:Add("X", "Y")`.
+- `Dropdown:Remove(Option)` فيه شرط غير واضح يحذف أكثر من خيار إذا كان الاسم `"Option"`. تجنب استخدامها بالاسم.
+- المكتبة تستخدم `table.foreach` في أماكن كثيرة، وهي دالة قديمة ممكن ما تكون مدعومة في بعض البيئات الحديثة.
